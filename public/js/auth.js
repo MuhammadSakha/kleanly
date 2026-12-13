@@ -129,7 +129,6 @@
             window.location.href = BASE + (setuju ? '/daftar/formulir' : '/masuk/email');
         });
     }
-
     if (btnGoogle) {
         var tokenClient = null;
 
@@ -143,7 +142,7 @@
                 return;
             }
             if (!window.google || !google.accounts || !google.accounts.oauth2) {
-                alertUmum(panel, 'Library Google belum termuat. Periksa koneksi internet dan buka lewat http://localhost.', btnGoogle);
+                alertUmum(panel, 'Library Google belum termuat. Periksa koneksi internet Anda.', btnGoogle);
                 return;
             }
 
@@ -157,6 +156,27 @@
                             return;
                         }
                         btnGoogle.disabled = true;
+
+                        // KHUSUS HALAMAN DAFTAR (ada checkbox #setujuKetentuan):
+                        // Ambil email & nama dari Google, lalu arahkan ke /daftar/formulir
+                        if (setuju) {
+                            fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                                headers: { 'Authorization': 'Bearer ' + resp.access_token }
+                            })
+                            .then(function (res) { return res.json(); })
+                            .then(function (profil) {
+                                var email = encodeURIComponent(profil.email || '');
+                                var nama = encodeURIComponent(profil.name || '');
+                                window.location.href = BASE + '/daftar/formulir?email=' + email + '&nama=' + nama;
+                            })
+                            .catch(function () {
+                                btnGoogle.disabled = false;
+                                alertUmum(panel, 'Gagal mengambil profil akun Google.', btnGoogle);
+                            });
+                            return;
+                        }
+
+                        // KHUSUS HALAMAN MASUK (LOGIN): tetap tembak API login Google
                         kirim('/api/auth/google', { access_token: resp.access_token }).then(function (r) {
                             if (r.ok && r.body.data && r.body.data.redirect) {
                                 window.location.href = r.body.data.redirect;
@@ -167,7 +187,6 @@
                         });
                     },
                     error_callback: function (err) {
-                        // popup ditutup pengguna: tidak perlu pesan
                         if (err && err.type !== 'popup_closed') {
                             alertUmum(panel, 'Tidak dapat membuka jendela Google. Izinkan pop-up untuk situs ini.', btnGoogle);
                         }
