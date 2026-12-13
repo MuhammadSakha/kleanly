@@ -68,6 +68,7 @@
     </section>
 
     <script>
+        // Toggle lihat/sembunyikan password
         const pwInput = document.getElementById("pw-user");
         const togglePwBtn = document.getElementById("togglePw");
         const iconEyeOpen = document.getElementById("iconEyeOpen");
@@ -79,6 +80,25 @@
 
             iconEyeOpen.style.display = isHidden ? "none" : "block";
             iconEyeClosed.style.display = isHidden ? "block" : "none";
+        });
+
+        // Isi otomatis Email dan Nama jika datang dari halaman pilih akun Google
+        document.addEventListener("DOMContentLoaded", function () {
+            const params = new URLSearchParams(window.location.search);
+            const emailGoogle = params.get("email");
+            const namaGoogle = params.get("nama");
+
+            if (emailGoogle) {
+                const emailInput = document.getElementById("email-user");
+                emailInput.value = emailGoogle;
+                emailInput.readOnly = true;
+                emailInput.style.backgroundColor = "#e9ecef";
+                emailInput.style.cursor = "not-allowed";
+            }
+
+            if (namaGoogle) {
+                document.getElementById("nama-user").value = namaGoogle;
+            }
         });
     </script>
     <script src="/js/auth.js"></script>
