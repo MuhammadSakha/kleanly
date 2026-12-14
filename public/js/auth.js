@@ -130,36 +130,33 @@
         });
     }
     if (btnGoogle) {
-        var tokenClient = null;
-
-        btnGoogle.addEventListener('click', function () {
-            bersihkan(panel);
-            if (!wajibSetuju()) { return; }
-
-            var clientId = meta('google-client-id');
-            if (!clientId) {
-                alertUmum(panel, 'Client ID Google belum diatur di config/app.php.', btnGoogle);
-                return;
-            }
-            if (!window.google || !google.accounts || !google.accounts.oauth2) {
-                alertUmum(panel, 'Library Google belum termuat. Periksa koneksi internet Anda.', btnGoogle);
-                return;
-            }
-
-            if (!tokenClient) {
-                tokenClient = google.accounts.oauth2.initTokenClient({
-                    client_id: clientId,
-                    scope: 'openid email profile',
-                    callback: function (resp) {
-                        if (!resp || resp.error || !resp.access_token) {
-                            alertUmum(panel, 'Login Google dibatalkan atau gagal.', btnGoogle);
-                            return;
-                        }
-                        btnGoogle.disabled = true;
-
-                        // KHUSUS HALAMAN DAFTAR (ada checkbox #setujuKetentuan):
-                        // Ambil email & nama dari Google, lalu arahkan ke /daftar/formulir
-                        if (setuju) {
+            var tokenClient = null;
+    
+            btnGoogle.addEventListener('click', function () {
+                bersihkan(panel);
+                if (!wajibSetuju()) { return; }
+            
+                var clientId = meta('google-client-id');
+                if (!clientId) {
+                    alertUmum(panel, 'Client ID Google belum diatur di config/app.php.', btnGoogle);
+                    return;
+                }
+                if (!window.google || !google.accounts || !google.accounts.oauth2) {
+                    alertUmum(panel, 'Library Google belum termuat. Periksa koneksi internet Anda.', btnGoogle);
+                    return;
+                }
+            
+                if (!tokenClient) {
+                    tokenClient = google.accounts.oauth2.initTokenClient({
+                        client_id: clientId,
+                        scope: 'openid email profile',
+                        callback: function (resp) {
+                            if (!resp || resp.error || !resp.access_token) {
+                                alertUmum(panel, 'Login Google dibatalkan atau gagal.', btnGoogle);
+                                return;
+                            }
+                            btnGoogle.disabled = true;
+                        
                             fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
                                 headers: { 'Authorization': 'Bearer ' + resp.access_token }
                             })
@@ -167,33 +164,28 @@
                             .then(function (profil) {
                                 var email = encodeURIComponent(profil.email || '');
                                 var nama = encodeURIComponent(profil.name || '');
-                                window.location.href = BASE + '/daftar/formulir?email=' + email + '&nama=' + nama;
+                            
+                                // Jika di halaman Daftar -> ke /daftar/formulir
+                                // Jika di halaman Masuk  -> ke /masuk/email
+                                if (setuju) {
+                                    window.location.href = BASE + '/daftar/formulir?email=' + email + '&nama=' + nama;
+                                } else {
+                                    window.location.href = BASE + '/masuk/email?email=' + email;
+                                }
                             })
                             .catch(function () {
                                 btnGoogle.disabled = false;
                                 alertUmum(panel, 'Gagal mengambil profil akun Google.', btnGoogle);
                             });
-                            return;
-                        }
-
-                        // KHUSUS HALAMAN MASUK (LOGIN): tetap tembak API login Google
-                        kirim('/api/auth/google', { access_token: resp.access_token }).then(function (r) {
-                            if (r.ok && r.body.data && r.body.data.redirect) {
-                                window.location.href = r.body.data.redirect;
-                                return;
+                        },
+                        error_callback: function (err) {
+                            if (err && err.type !== 'popup_closed') {
+                                alertUmum(panel, 'Tidak dapat membuka jendela Google. Izinkan pop-up untuk situs ini.', btnGoogle);
                             }
-                            btnGoogle.disabled = false;
-                            alertUmum(panel, r.body.message || 'Login Google gagal.', btnGoogle);
-                        });
-                    },
-                    error_callback: function (err) {
-                        if (err && err.type !== 'popup_closed') {
-                            alertUmum(panel, 'Tidak dapat membuka jendela Google. Izinkan pop-up untuk situs ini.', btnGoogle);
                         }
-                    }
-                });
-            }
-            tokenClient.requestAccessToken({ prompt: 'select_account' });
-        });
-    }
+                    });
+                }
+                tokenClient.requestAccessToken({ prompt: 'select_account' });
+            });
+        }
 })();
